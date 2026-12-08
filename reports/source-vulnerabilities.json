@@ -1,5 +1,5 @@
 {
-  "scanDate": "2026-12-08T09:19:50Z",
+  "scanDate": "2026-12-08T22:55:21Z",
   "trivyVersion": "0.77.0",
   "scanner": "vuln",
   "upstream": {
@@ -15,7 +15,7 @@
   },
   "wrapper": {
     "url": "https://github.com/home-ops/paperless-ngx",
-    "commit": "686f0521103b5db91362fca1f14d545b6df7cee8",
+    "commit": "1fef97dd62ccbeec801d7eec4ff93fb6185b1b02",
     "severityTotals": {
       "critical": 0,
       "high": 0,
