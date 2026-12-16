@@ -23,7 +23,7 @@ Commit: `b9098ad4675f6e21d0a1d63da27a52c70d0fa02b`
 ## Wrapper repository source
 
 Repository: https://github.com/home-ops/paperless-ngx  
-Commit: `253be0e8ca067fb04306020bf19467eea6630bdb`
+Commit: `a1f62865ff899bd76b477f455594a83115922288`
 
 | Severity | Findings |
 | --- | ---: |
