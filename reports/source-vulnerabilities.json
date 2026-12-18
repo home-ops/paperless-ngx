@@ -1,10 +1,10 @@
 {
-  "scanDate": "2026-12-18T03:32:47Z",
+  "scanDate": "2026-12-18T07:46:17Z",
   "trivyVersion": "0.77.0",
   "scanner": "vuln",
   "upstream": {
     "url": "https://github.com/paperless-ngx/paperless-ngx",
-    "commit": "b9098ad4675f6e21d0a1d63da27a52c70d0fa02b",
+    "commit": "5741aca1e04327868606113588a61a10f35b3caa",
     "severityTotals": {
       "critical": 0,
       "high": 0,
@@ -15,7 +15,7 @@
   },
   "wrapper": {
     "url": "https://github.com/home-ops/paperless-ngx",
-    "commit": "e520003a3dd362901cae9fea8dfd7a1467d6578d",
+    "commit": "a3507192c95540f9fb6aac7ee270148a3a7f5aca",
     "severityTotals": {
       "critical": 0,
       "high": 0,
