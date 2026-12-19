@@ -1,27 +1,27 @@
 {
-  "scanDate": "2026-12-19T03:30:01Z",
-  "workflowRun": 50437683839,
+  "scanDate": "2026-12-19T11:22:30Z",
+  "workflowRun": 50481008734,
   "upstream": {
     "reference": "ghcr.io/paperless-ngx/paperless-ngx:3.6.2@sha256:c73251886e7a45378371a3995a8dd29868e2e0473b02caf8c1da40f24df52628",
     "critical": 7,
-    "high": 312,
-    "medium": 955,
+    "high": 314,
+    "medium": 957,
     "low": 499,
-    "unknown": 171
+    "unknown": 183
   },
   "rebuilt": {
-    "reference": "ghcr.io/home-ops/paperless-ngx:3.6.2-20261219T032806Z-feb8a4980a6f",
+    "reference": "ghcr.io/home-ops/paperless-ngx:3.6.2-20261219T112007Z-44e2f9f04b2c",
     "critical": 3,
-    "high": 124,
-    "medium": 531,
+    "high": 126,
+    "medium": 533,
     "low": 356,
     "unknown": 131
   },
   "nonroot": {
-    "reference": "ghcr.io/home-ops/paperless-ngx-nonroot:3.6.2-20261219T032806Z-feb8a4980a6f",
+    "reference": "ghcr.io/home-ops/paperless-ngx-nonroot:3.6.2-20261219T112007Z-44e2f9f04b2c",
     "critical": 3,
-    "high": 124,
-    "medium": 531,
+    "high": 126,
+    "medium": 533,
     "low": 356,
     "unknown": 131
   }
