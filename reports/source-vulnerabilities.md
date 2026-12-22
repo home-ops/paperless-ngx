@@ -15,15 +15,15 @@ Commit: `5741aca1e04327868606113588a61a10f35b3caa`
 | Severity | Findings |
 | --- | ---: |
 | CRITICAL | 0 |
-| HIGH | 0 |
-| MEDIUM | 0 |
+| HIGH | 1 |
+| MEDIUM | 1 |
 | LOW | 0 |
 | UNKNOWN | 0 |
 
 ## Wrapper repository source
 
 Repository: https://github.com/home-ops/paperless-ngx  
-Commit: `3895e2a2af3e76a36cbc830ec4446c27ffbd43a3`
+Commit: `82a3ee68f667ac05dd392b5cc198284303d8dcc3`
 
 | Severity | Findings |
 | --- | ---: |
