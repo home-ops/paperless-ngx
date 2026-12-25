@@ -7,9 +7,10 @@ on:
       - main
     paths:
       - Dockerfile
-      - renovate.json
+      - scripts/**
       - .github/workflows/**
   schedule:
+    # Publishes only when something in the image changed.
     - cron: "0 0,6,12,18 * * *"
   workflow_dispatch:
 
@@ -81,7 +82,57 @@ jobs:
             echo "- Non-root immutable: \`${NONROOT_IMAGE}:${immutable_tag}\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Build immutable image
+        # Configure GHCR/package tag immutability outside this workflow. A push
+        # conflict must fail here; this workflow must not overwrite an immutable tag.
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: ${{ env.IMMUTABLE_REF }}
+
+      - name: Build non-root immutable image
+        # Build both variants before either immutable tag is published. Registry
+        # tag immutability still protects the later push from overwrites.
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          target: nonroot
+          load: true
+          tags: ${{ env.NONROOT_IMMUTABLE_REF }}
+
+      - name: Look for changes since the last published image
+        # Scheduled builds publish only when something in the image changed.
+        # The non-root `latest` is the last tag a run updates, so after a run
+        # that failed halfway, the next one publishes again.
+        id: changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          publish=true
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
+            docker pull --quiet --platform linux/amd64 "${NONROOT_IMAGE}:latest"
+            status=0
+            bash scripts/same-image.sh "${NONROOT_IMAGE}:latest" "$NONROOT_IMMUTABLE_REF" || status=$?
+            case "$status" in
+              0)
+                publish=false
+                echo 'Nothing changed since the last published image, so this run publishes nothing.' |
+                  tee -a "$GITHUB_STEP_SUMMARY"
+                ;;
+              1) echo 'The image changed, so this run publishes it.' ;;
+              *)
+                echo 'Could not compare with the last published image' >&2
+                exit 1
+                ;;
+            esac
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
       - name: Check out pinned upstream source
+        if: steps.changes.outputs.publish == 'true'
         id: upstream-source
         shell: bash
         env:
@@ -95,9 +146,11 @@ jobs:
           echo "commit=$(git -C "$source_dir" rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Set up Trivy
+        if: steps.changes.outputs.publish == 'true'
         uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
 
       - name: Scan source repositories
+        if: steps.changes.outputs.publish == 'true'
         shell: bash
         env:
           UPSTREAM_SOURCE_PATH: ${{ steps.upstream-source.outputs.path }}
@@ -111,6 +164,7 @@ jobs:
             --output "$source_scan_dir/upstream.json" "$UPSTREAM_SOURCE_PATH"
 
       - name: Generate source vulnerability summaries
+        if: steps.changes.outputs.publish == 'true'
         shell: bash
         env:
           UPSTREAM_COMMIT: ${{ steps.upstream-source.outputs.commit }}
@@ -203,6 +257,7 @@ jobs:
           } > reports/source-vulnerabilities.md
 
       - name: Reject existing immutable tags
+        if: steps.changes.outputs.publish == 'true'
         shell: bash
         # This check is advisory only. Registry-side tag immutability is required
         # to make the check-then-push sequence safe against concurrent runs.
@@ -233,28 +288,8 @@ jobs:
           check_tag "$IMMUTABLE_REF"
           check_tag "$NONROOT_IMMUTABLE_REF"
 
-      - name: Build immutable image
-        # Configure GHCR/package tag immutability outside this workflow. A push
-        # conflict must fail here; this workflow must not overwrite an immutable tag.
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          platforms: linux/amd64
-          load: true
-          tags: ${{ env.IMMUTABLE_REF }}
-
-      - name: Build non-root immutable image
-        # Build both variants before either immutable tag is published. Registry
-        # tag immutability still protects the later push from overwrites.
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          platforms: linux/amd64
-          target: nonroot
-          load: true
-          tags: ${{ env.NONROOT_IMMUTABLE_REF }}
-
       - name: Scan pinned upstream image
+        if: steps.changes.outputs.publish == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -274,6 +309,7 @@ jobs:
             "$UPSTREAM_REF"
 
       - name: Scan built immutable image
+        if: steps.changes.outputs.publish == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -293,6 +329,7 @@ jobs:
             "$IMMUTABLE_REF"
 
       - name: Scan built non-root immutable image
+        if: steps.changes.outputs.publish == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -312,6 +349,7 @@ jobs:
             "$NONROOT_IMMUTABLE_REF"
 
       - name: Publish immutable images
+        if: steps.changes.outputs.publish == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -319,7 +357,7 @@ jobs:
           docker push "$NONROOT_IMMUTABLE_REF"
 
       - name: Generate vulnerability comparison
-        if: ${{ always() }}
+        if: ${{ always() && steps.changes.outputs.publish != 'false' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -518,6 +556,7 @@ jobs:
             } | if $has_nonroot then . else del(.nonroot) end' > reports/trivy.json
 
       - name: Prepare release notes
+        if: steps.changes.outputs.publish == 'true'
         shell: bash
         env:
           REPOSITORY: ${{ github.repository }}
@@ -530,6 +569,7 @@ jobs:
           } >> "$RUNNER_TEMP/release-notes.md"
 
       - name: Update mutable tags after successful builds and scans
+        if: steps.changes.outputs.publish == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -541,6 +581,7 @@ jobs:
             "$NONROOT_IMMUTABLE_REF"
 
       - name: Commit Trivy report to main
+        if: steps.changes.outputs.publish == 'true'
         # `main` is committed directly by design. A ruleset enforces
         # non_fast_forward, so we only ever fast-forward; the required_signatures
         # rule was removed because GITHUB_TOKEN automation cannot produce a
@@ -595,6 +636,7 @@ jobs:
           exit 1
 
       - name: Create GitHub Release
+        if: steps.changes.outputs.publish == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -643,7 +685,7 @@ jobs:
           ls -la reports
 
       - name: Prepare vulnerability report artifact
-        if: ${{ always() }}
+        if: ${{ always() && steps.changes.outputs.publish != 'false' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -661,7 +703,7 @@ jobs:
           done
 
       - name: Upload vulnerability reports
-        if: ${{ always() }}
+        if: ${{ always() && steps.changes.outputs.publish != 'false' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: trivy-reports-${{ github.run_id }}
@@ -673,7 +715,7 @@ jobs:
           compression-level: 6
 
       - name: Add vulnerability comparison to job summary
-        if: ${{ always() }}
+        if: ${{ always() && steps.changes.outputs.publish != 'false' }}
         shell: bash
         env:
           RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}

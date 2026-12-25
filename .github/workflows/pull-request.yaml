@@ -6,6 +6,7 @@ on:
     paths:
       - Dockerfile
       - README.md
+      - scripts/**
       - renovate.json
       - .github/workflows/**
 
@@ -56,6 +57,41 @@ jobs:
           push: false
           load: true
           tags: paperless-ngx:nonroot-pull-request
+
+      - name: Validate the check for image changes
+        shell: bash
+        run: |
+          set -uo pipefail
+          expect() {
+            local want="$1" status=0
+            shift
+            bash scripts/same-image.sh "$@" || status=$?
+            if [[ $status -ne $want ]]; then
+              echo "Expected exit code $want, got $status: $*" >&2
+              exit 1
+            fi
+          }
+          image=paperless-ngx:nonroot-pull-request
+          # The default builder, because the other can't see local images.
+          docker buildx build --builder default --quiet --tag paperless-ngx:package-removed - <<EOF
+          FROM $image
+          USER root
+          RUN dpkg --purge --force-all tzdata
+          USER 1000:1000
+          EOF
+          expect 0 "$image" "$image"
+          expect 1 paperless-ngx:pull-request "$image"
+          expect 1 "$image" paperless-ngx:package-removed
+          expect 2 "$image" paperless-ngx:does-not-exist
+
+          # For information: would a scheduled run publish this build?
+          published=ghcr.io/home-ops/paperless-ngx-nonroot:latest
+          docker pull --quiet --platform linux/amd64 "$published"
+          if bash scripts/same-image.sh "$published" "$image"; then
+            echo 'Same content as the published image.'
+          else
+            echo 'Different from the published image.'
+          fi | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Validate non-root identity
         shell: bash

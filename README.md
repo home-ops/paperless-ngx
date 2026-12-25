@@ -85,7 +85,10 @@ build time; it does not change the upstream application version.
 Scheduled builds run four times daily at `00:00`, `06:00`, `12:00`, and `18:00 UTC`.
 The image is not rebuilt continuously whenever Debian publishes a package update,
 so an operating-system update can wait up to roughly 6 hours for the next scheduled
-build. Normal
+build. A scheduled
+build publishes only when the image changed: a Debian package, the upstream image,
+or an image setting. Otherwise it stops before the scans, and the tags, reports, and
+releases stay as they are. Normal
 GitHub Actions build, scan, report, and publish processing usually adds several
 minutes after the job starts.
 
@@ -93,7 +96,7 @@ Paperless-ngx version or digest updates follow a pull request path: Renovate
 opens a pull request, the pull-request workflow builds and scans the image
 without publishing it, and the update is automerged when that validation passes.
 The publishing build then starts from the merge to `main`. Manual workflow
-dispatch can start an immediate build when needed.
+dispatch can start an immediate build when needed, and always publishes.
 
 If the build or either scan fails, the existing `latest` tag remains unchanged.
 The previous published image remains available while the failure is
@@ -251,7 +254,7 @@ and Trivy *execution* failures fail CI.
 
 ## Trivy Before/After Reports
 
-Every successful build scans both image references with the same Trivy
+Every published build scans both image references with the same Trivy
 configuration:
 
 - **Before:** pinned upstream Paperless-ngx image.
