@@ -10,7 +10,7 @@ Repositories have different dependency inventories. Counts are descriptive and a
 ## Upstream Paperless-ngx source
 
 Repository: https://github.com/paperless-ngx/paperless-ngx  
-Commit: `5741aca1e04327868606113588a61a10f35b3caa`
+Commit: `53e5bf00b0c128b4b97abf112851c0448d22293c`
 
 | Severity | Findings |
 | --- | ---: |
@@ -23,7 +23,7 @@ Commit: `5741aca1e04327868606113588a61a10f35b3caa`
 ## Wrapper repository source
 
 Repository: https://github.com/home-ops/paperless-ngx  
-Commit: `a10d8faa68abc96e00e71d073857476f8d1f5eac`
+Commit: `68dca722cccef514f084f0adf4aa330f1bd25fa9`
 
 | Severity | Findings |
 | --- | ---: |
